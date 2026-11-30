@@ -1,5 +1,7 @@
 # Demo run-sheet: Veilbooks Rail (about 3 minutes)
 
+Live app: https://veilbooks-rail.vercel.app (dashboard at https://veilbooks-rail.vercel.app/app). Use it for the recording if you prefer the deployed build to a local one.
+
 Have ready: a terminal in `rollup/`, the browser page (`cd web && npm run dev`), and the tx hashes from the README.
 
 | Time | Show | Say |

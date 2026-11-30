@@ -14,6 +14,11 @@
 </p>
 
 <p align="center">
+  <b>Live app:</b> <a href="https://veilbooks-rail.vercel.app">veilbooks-rail.vercel.app</a> &nbsp;·&nbsp; <a href="https://veilbooks-rail.vercel.app/app">dashboard</a>
+</p>
+
+
+<p align="center">
   <a href="THREAT_MODEL.md">Threat model</a> ·
   <a href="#live-testnet-run">Live testnet run</a> ·
   <a href="#quick-start">Quick start</a> ·
