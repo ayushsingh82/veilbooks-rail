@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { runScenarios } from "../../rollup/src/scenarios";
-import { BarChart, Card, Donut, Features, Footer, Hero, Kpi, Navbar, SectionHead, Steps } from "./chrome";
+import { BarChart, Card, Donut, Cta, Features, Footer, Hero, Kpi, Navbar, SectionHead, Split, Steps, Shell, Flow } from "./chrome";
 
 const ROLLUP = "veilbooks-rail";
 const B = "/chain/qorechain/rdk/v1";
@@ -38,32 +38,39 @@ export function App() {
   const deposited = rollup ? Number(rollup.deposit_pool) / 1e6 : 0;
   const loaded = rollup !== null;
 
+  const isApp = typeof window !== "undefined" && window.location.pathname.startsWith("/app");
   return (
     <>
+      {!isApp && (
       <Navbar
-        kind="rail"
-        name="Veilbooks Rail"
-        items={[{ label: "Features", href: "#features" }, { label: "Dashboard", href: "#dashboard" }, { label: "Batches", href: "#batches" }, { label: "Watchtower", href: "#watchtower" }]}
-        cta={{ label: "Run the checks", href: "#watchtower" }}
-      />
+          kind="rail"
+          name="Veilbooks Rail"
+          items={[{ label: "Features", href: "#features" }, { label: "How it works", href: "#how" }]}
+          cta={isApp ? undefined : { label: "Dashboard", href: "/app" }}
+        />
+      )}
+      <Shell isApp={isApp} name="Veilbooks Rail" items={[{ label: "Dashboard", href: "#dashboard", icon: "chart" }, { label: "Batches", href: "#batches", icon: "layers" }, { label: "Watchtower", href: "#watchtower", icon: "search" }]} resources={[["Threat model", "https://github.com/ayushsingh82/veilbooks-rail/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-rail#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-rail"]]}>
       <main>
+      {!isApp && (
+        <>
       <Hero
         kind="rail"
         kicker="Private settlement rollup"
         title="Settle payroll."
         accent="Without showing it."
         lead="A private payment rollup on QoreChain. Accounts use post-quantum keys, payment manifests are sealed, and anyone can replay a batch to check that the operator told the truth."
-        chips={["Live on testnet", "ML-DSA-44 accounts", "Optimistic, fraud-checked", "Withdrawals with proofs"]}
+        points={["Accounts that sign with a post-quantum key", "Payment manifests sealed, only their hash on chain", "Anyone can replay a batch and challenge the operator"]}
         stats={[
           { value: loaded ? String(batches.length) : "…", label: "batches on chain, read live" },
           { value: `${passed}/${results.length}`, label: "watchtower scenarios passing" },
           { value: rollup ? `${Number(rollup.challenge_window_sec) / 60} min` : "…", label: "challenge window" },
           { value: loaded ? `${deposited.toLocaleString()} QOR` : "…", label: "deposited in the rollup" },
         ]}
-        primary={{ label: "View live dashboard", href: "#dashboard" }}
-        secondary={{ label: "Run the attack checks", href: "#watchtower" }}
+        primary={{ label: "Open dashboard", href: "/app" }}
+        secondary={{ label: "See what it does", href: "#features" }}
       />
 
+      <div className="vb-band">
       <SectionHead id="features" eyebrow="What it does" title="A payment rail where the operator can't cheat quietly" text="Batches are public and replayable. Amounts and manifests stay sealed." />
       <Features
         items={[
@@ -76,7 +83,9 @@ export function App() {
         ]}
       />
 
-      <SectionHead eyebrow="How it works" title="From a deposit to a withdrawal" />
+      </div>
+
+      <SectionHead id="how" eyebrow="How it works" title="From a deposit to a withdrawal" />
       <Steps
         steps={[
           { title: "Deposit", text: "Put uqor into a rollup account controlled by a post-quantum key." },
@@ -86,6 +95,30 @@ export function App() {
         ]}
       />
 
+      <SectionHead eyebrow="Follow the money" title="From a deposit to a withdrawal" text="Anyone can check each stage from public data." />
+      <Flow
+        nodes={[
+          { icon: "coins", title: "Deposit", text: "uqor goes into a rollup account." },
+          { icon: "layers", title: "Batch", text: "The operator posts a state root for the batch." },
+          { icon: "clock", title: "Challenge window", text: "Sixty minutes for anyone to challenge it." },
+          { icon: "check", title: "Withdraw", text: "A Merkle proof releases the funds." },
+        ]}
+      />
+
+      <SectionHead eyebrow="Under the hood" title="Optimistic settlement that anyone can audit" text="The operator posts batches. Anyone can replay them from public data and challenge a wrong one." />
+      <Split
+        points={[
+          { title: "Fraud has time to be caught", text: "A batch finalizes only after a challenge window with no valid challenge, so a dishonest operator can be stopped first." },
+          { title: "Private payments, public proof", text: "Manifests are sealed to the members. What goes on chain is a state root anyone can check against the previous one." },
+          { title: "Withdrawals you can prove", text: "After finalization a recipient withdraws with a Merkle proof against the batch's withdrawals root." },
+        ]}
+        spec={[["Settlement", "Optimistic, 60 minute challenge window"], ["State machine", "qledger-v1"], ["Accounts", "ML-DSA-44"], ["Manifests", "ML-KEM-1024 sealed envelopes"], ["Withdrawals", "Merkle proof"], ["Watchtower", "6 attack scenarios, all handled"]]}
+      />
+      <Cta title="Check the live rollup yourself" text="The dashboard reads the rollup from QoreChain testnet and the watchtower attacks a history built in your browser." label="Open dashboard" href="/app" />
+        </>
+      )}
+      {isApp && (
+        <>
       <SectionHead id="dashboard" eyebrow="Dashboard" title="The rollup right now" text="Read from QoreChain testnet when this page loaded." />
       <div className="vb-dash">
         <div className="vb-dash-head"><h3>veilbooks-rail</h3><span className="vb-live">{loaded ? `Live, ${rollup.status}` : error ? "Chain unreachable" : "Connecting"}</span></div>
@@ -146,16 +179,21 @@ export function App() {
           </tbody>
         </table>
       </section>
+        </>
+      )}
       </main>
+      {!isApp && (
       <Footer
-        kind="rail"
-        name="Veilbooks Rail"
-        blurb="The quantum-safe settlement rail for private business payments."
-        links={[
-          { title: "Rail", items: [["Dashboard", "#dashboard"], ["Batches", "#batches"], ["Watchtower", "#watchtower"]] },
-          { title: "Docs", items: [["Threat model", "https://github.com/ayushsingh82/veilbooks-rail/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-rail#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-rail"]] },
-        ]}
-      />
+          kind="rail"
+          name="Veilbooks Rail"
+          blurb="The quantum-safe settlement rail for private business payments."
+          links={[
+            { title: "Rail", items: [["Dashboard", "#dashboard"], ["Batches", "#batches"], ["Watchtower", "#watchtower"]] },
+            { title: "Docs", items: [["Threat model", "https://github.com/ayushsingh82/veilbooks-rail/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-rail#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-rail"]] },
+          ]}
+        />
+      )}
+      </Shell>
     </>
   );
 }
