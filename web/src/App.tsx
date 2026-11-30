@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { runScenarios } from "../../rollup/src/scenarios";
-import { Footer, Hero, Navbar, Steps } from "./chrome";
+import { BarChart, Card, Donut, Features, Footer, Hero, Kpi, Navbar, SectionHead, Steps } from "./chrome";
 
 const ROLLUP = "veilbooks-rail";
 const B = "/chain/qorechain/rdk/v1";
@@ -32,23 +32,51 @@ export function App() {
   const links = batches.map((b, i) => (i === 0 ? null : b.prev_state_root === batches[i - 1]!.state_root));
   const allLinked = links.every((l) => l !== false);
 
-  const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const passed = results.filter((r) => r.pass).length;
+  const finalized = batches.filter((b) => b.status === "finalized").length;
+  const entries = batches.reduce((n, b) => n + Number(b.tx_count), 0);
+  const deposited = rollup ? Number(rollup.deposit_pool) / 1e6 : 0;
+  const loaded = rollup !== null;
+
   return (
     <>
       <Navbar
         kind="rail"
         name="Veilbooks Rail"
-        items={[{ label: "Rollup", href: "#rollup" }, { label: "Batches", href: "#batches" }, { label: "Watchtower", href: "#watchtower" }]}
-        cta={{ label: "Run the checks", onClick: jump("watchtower") }}
+        items={[{ label: "Features", href: "#features" }, { label: "Dashboard", href: "#dashboard" }, { label: "Batches", href: "#batches" }, { label: "Watchtower", href: "#watchtower" }]}
+        cta={{ label: "Run the checks", href: "#watchtower" }}
       />
       <main>
       <Hero
-        kicker="Settlement rollup"
+        kind="rail"
+        kicker="Private settlement rollup"
         title="Settle payroll."
         accent="Without showing it."
         lead="A private payment rollup on QoreChain. Accounts use post-quantum keys, payment manifests are sealed, and anyone can replay a batch to check that the operator told the truth."
-        chips={[{ text: "Live on testnet", hot: true }, { text: "ML-DSA-44 accounts" }, { text: "Optimistic, fraud-checked" }, { text: "Withdrawals with proofs" }]}
+        chips={["Live on testnet", "ML-DSA-44 accounts", "Optimistic, fraud-checked", "Withdrawals with proofs"]}
+        stats={[
+          { value: loaded ? String(batches.length) : "…", label: "batches on chain, read live" },
+          { value: `${passed}/${results.length}`, label: "watchtower scenarios passing" },
+          { value: rollup ? `${Number(rollup.challenge_window_sec) / 60} min` : "…", label: "challenge window" },
+          { value: loaded ? `${deposited.toLocaleString()} QOR` : "…", label: "deposited in the rollup" },
+        ]}
+        primary={{ label: "View live dashboard", href: "#dashboard" }}
+        secondary={{ label: "Run the attack checks", href: "#watchtower" }}
       />
+
+      <SectionHead id="features" eyebrow="What it does" title="A payment rail where the operator can't cheat quietly" text="Batches are public and replayable. Amounts and manifests stay sealed." />
+      <Features
+        items={[
+          { icon: "shield", title: "Post-quantum accounts", text: "Rollup accounts sign with ML-DSA-44, so a future quantum computer cannot forge a payment." },
+          { icon: "lock", title: "Sealed manifests", text: "The payment manifest is encrypted to the members and only its hash goes on chain." },
+          { icon: "search", title: "Watchtower", text: "Anyone can replay a batch from public data and raise a challenge when the operator's claim is wrong." },
+          { icon: "link", title: "Linked batches", text: "Every batch starts from the state root of the one before it, and the page checks that link live." },
+          { icon: "clock", title: "Challenge window", text: "A batch finalizes only after a window with no valid challenge, so fraud has time to be caught." },
+          { icon: "coins", title: "Withdraw with proof", text: "After finalization a recipient withdraws with a Merkle proof against the batch's withdrawals root." },
+        ]}
+      />
+
+      <SectionHead eyebrow="How it works" title="From a deposit to a withdrawal" />
       <Steps
         steps={[
           { title: "Deposit", text: "Put uqor into a rollup account controlled by a post-quantum key." },
@@ -58,25 +86,34 @@ export function App() {
         ]}
       />
 
-      <section className="panel" id="rollup">
-        <h2>1. The rollup on chain</h2>
-        {error && <p className="badtxt">Could not read the chain: {error}</p>}
+      <SectionHead id="dashboard" eyebrow="Dashboard" title="The rollup right now" text="Read from QoreChain testnet when this page loaded." />
+      <div className="vb-dash">
+        <div className="vb-dash-head"><h3>veilbooks-rail</h3><span className="vb-live">{loaded ? `Live, ${rollup.status}` : error ? "Chain unreachable" : "Connecting"}</span></div>
+        <div className="vb-kpis">
+          <Kpi label="Batches" value={loaded ? batches.length : "…"} sub={`${finalized} finalized`} icon="layers" />
+          <Kpi label="Ledger entries" value={loaded ? entries : "…"} sub="across all batches" icon="file" />
+          <Kpi label="Deposited" value={loaded ? `${deposited.toLocaleString()} QOR` : "…"} sub="held by the rollup" icon="coins" />
+          <Kpi label="Batch links" value={batches.length ? (allLinked ? "All valid" : "Broken") : "…"} sub="each starts from the previous root" icon="link" tone={batches.length ? (allLinked ? "ok" : "bad") : "mute"} />
+        </div>
+        <div className="vb-cards two">
+          <Card title="Entries per batch" sub="green = finalized, orange = in challenge window">
+            <BarChart data={batches.map((b) => ({ label: `#${b.batch_index}`, value: Number(b.tx_count), tone: b.status === "finalized" ? "ok" : "accent" }))} />
+          </Card>
+          <Card title="Watchtower" sub="6 attack scenarios">
+            <Donut center={`${passed}/${results.length}`} caption="all handled" parts={[{ label: "Caught or cleared", value: passed, tone: "ok" }, { label: "Missed", value: results.length - passed, tone: "bad" }]} />
+          </Card>
+        </div>
         {rollup && (
-          <table>
-            <tbody>
-              <tr><th>Rollup</th><td>{ROLLUP}</td></tr>
-              <tr><th>Status</th><td><span className="tag pay">{rollup.status}</span></td></tr>
-              <tr><th>Settlement</th><td>{rollup.settlement_mode}, challenge window {Number(rollup.challenge_window_sec) / 60} min</td></tr>
-              <tr><th>State machine</th><td>{rollup.execution_vm}</td></tr>
-              <tr><th>Deposited</th><td>{Number(rollup.deposit_pool) / 1e6} QOR</td></tr>
-              <tr><th>Operator</th><td className="mono">{rollup.creator}</td></tr>
-            </tbody>
-          </table>
+          <div className="vb-cards">
+            <Card title="Settlement"><p style={{ margin: 0 }}>{rollup.settlement_mode}, {Number(rollup.challenge_window_sec) / 60} minute challenge window.</p></Card>
+            <Card title="State machine"><p style={{ margin: 0 }}>{rollup.execution_vm}</p></Card>
+            <Card title="Operator"><p className="mono" style={{ margin: 0 }}>{rollup.creator}</p></Card>
+          </div>
         )}
-      </section>
+      </div>
 
       <section className="panel" id="batches">
-        <h2>2. Batches and receipts</h2>
+        <h2>Batches and receipts</h2>
         <p className={allLinked ? "good" : "badtxt"}>{batches.length ? (allLinked ? "Every batch starts from the state root of the one before it." : "A batch does not start from the previous batch's root.") : "Loading…"}</p>
         <table>
           <thead><tr><th>#</th><th>Status</th><th>Entries</th><th>State root</th><th>Parent root</th><th>Link</th><th>Withdrawals root</th></tr></thead>
@@ -98,7 +135,7 @@ export function App() {
       </section>
 
       <section className="panel" id="watchtower">
-        <h2>3. Watchtower attack checks</h2>
+        <h2>Watchtower attack checks</h2>
         <p className="note">An honest three-batch history is built here, then attacked six ways. The watchtower replays each batch and must raise a challenge for every attack and none for the control.</p>
         <table>
           <thead><tr><th>Check</th><th>Result</th><th>What it found</th></tr></thead>
@@ -115,7 +152,7 @@ export function App() {
         name="Veilbooks Rail"
         blurb="The quantum-safe settlement rail for private business payments."
         links={[
-          { title: "Rail", items: [["The rollup", "#rollup"], ["Batches", "#batches"], ["Watchtower", "#watchtower"]] },
+          { title: "Rail", items: [["Dashboard", "#dashboard"], ["Batches", "#batches"], ["Watchtower", "#watchtower"]] },
           { title: "Docs", items: [["Threat model", "https://github.com/ayushsingh82/veilbooks-rail/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-rail#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-rail"]] },
         ]}
       />
