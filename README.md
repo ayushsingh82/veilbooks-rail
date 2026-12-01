@@ -26,7 +26,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Veilbooks Rail: live rollup, finalized batches and watchtower attack checks" width="880">
+  <img src="docs/landing.png" alt="Veilbooks Rail landing page: private settlement rollup" width="880">
+</p>
+
+<p align="center">
+  <img src="docs/app.png" alt="Veilbooks Rail dashboard: live rollup, batches and watchtower" width="880">
 </p>
 
 ---
@@ -46,6 +50,7 @@
 - [Project structure](#project-structure)
 - [Configuration](#configuration)
 - [Limitations](#limitations)
+- [Testnet transactions](#testnet-transactions)
 - [How the Veilbooks projects connect](#how-the-veilbooks-projects-connect)
 
 ## Overview
@@ -225,6 +230,25 @@ Copy `rollup/.env.example` to `rollup/.env` and set `QORE_MNEMONIC` (or `QORE_OP
 - Poster addresses, post sizes and timing are public.
 - Anyone in a manifest's member list can read the whole manifest, including the auditor.
 - All keys and funds are for the testnet.
+
+## Testnet transactions
+
+Everything below ran on the QoreChain testnet (`qorechain-diana`) from one account, `qor1wzazq8gtxnuhq9mj5x6h5phenvvmxe8c0jwdyc`, which all three Veilbooks projects share. Each hash opens the transaction on the testnet node:
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Register the account's ML-DSA-87 key with proof of possession | done, shared by all three projects | [`C42A7D47B91D1B9EB58809A4B7358C29E5F43EA20FE56E630F46496BBD31C49A`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/C42A7D47B91D1B9EB58809A4B7358C29E5F43EA20FE56E630F46496BBD31C49A) |
+| Create the rollup `veilbooks-rail` (qledger-v1, based sequencing) | active | [`46C85A41025AA4BF1B5662F9B5D8E5660E49C63192D50DEAACE67D4F333BB08C`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/46C85A41025AA4BF1B5662F9B5D8E5660E49C63192D50DEAACE67D4F333BB08C) |
+| Bond the submitter (1,000 QOR) | done | [`94AD97EC68833F7D0FBD323E9A74DE00F21F0FAB9C45265C85C000AC2DA7348B`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/94AD97EC68833F7D0FBD323E9A74DE00F21F0FAB9C45265C85C000AC2DA7348B) |
+| Deposit 100 QOR | done | [`880AB1CBD4CEC98336BAA60419E351C735E5C920DAD0694F8CD3FEF71EC057E6`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/880AB1CBD4CEC98336BAA60419E351C735E5C920DAD0694F8CD3FEF71EC057E6) |
+| Transfer 20 QOR | done | [`2A0769C7B4276C9CD4F2B09F67378F416CBB56C3E3CB487348297438E7207C52`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/2A0769C7B4276C9CD4F2B09F67378F416CBB56C3E3CB487348297438E7207C52) |
+| Transfer 30 QOR | done | [`E7821FC9759E8E5F5117E229B00E208447E7238C451CB2907DA9ADE0D12B167E`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/E7821FC9759E8E5F5117E229B00E208447E7238C451CB2907DA9ADE0D12B167E) |
+| Submit batch 0 (3 entries) | finalized | [`4A6FE51A66D5B0652C7E035BFC41A1850F0E2CF2D484E55A8125AAAF0C79D6B1`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/4A6FE51A66D5B0652C7E035BFC41A1850F0E2CF2D484E55A8125AAAF0C79D6B1) |
+| Post a 5 QOR withdrawal | done | [`61296DBD2BED5F70B89CE73146FFA95DFAE7DFA89C39B9C89F2965DFF985AA62`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/61296DBD2BED5F70B89CE73146FFA95DFAE7DFA89C39B9C89F2965DFF985AA62) |
+| Submit batch 1 (carries the withdrawal) | finalized | [`95FB7D680E9581B3AEB9BDA6218B3021DC773286257BDE63404281241D78A388`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/95FB7D680E9581B3AEB9BDA6218B3021DC773286257BDE63404281241D78A388) |
+| Execute the 5 QOR withdrawal with its Merkle proof | paid out | [`70DD28CFB76276917D504209CAED8678F0C9AB59A75EA17F0217BD9F3E4DE8BE`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/70DD28CFB76276917D504209CAED8678F0C9AB59A75EA17F0217BD9F3E4DE8BE) |
+
+To list every transaction of the account, run `curl "https://api-testnet.qore.host/cosmos/tx/v1beta1/txs?query=message.sender%3D%27qor1wzazq8gtxnuhq9mj5x6h5phenvvmxe8c0jwdyc%27"`. The node reports 21. A payment the chain refuses still lands as a successful transaction. The refusal is an `abstractaccount_execution_failed` event on it.
 
 ## How the Veilbooks projects connect
 
