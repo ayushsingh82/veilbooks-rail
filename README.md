@@ -196,6 +196,7 @@ The testnet sends no CORS headers, so the page reads the chain through `/chain/*
 
 ```
 veilbooks-rail/
+├── package.json              lists the QoreChain packages used (rdk, qorex-types) and runs the sub-projects
 ├── rollup/
 │   ├── rollup.config.ts      rollup configuration (optimistic, based sequencing, qledger-v1)
 │   ├── src/

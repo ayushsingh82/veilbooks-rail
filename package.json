@@ -1,0 +1,18 @@
+{
+  "name": "veilbooks-rail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Veilbooks Rail. This root file lists the QoreChain packages the project uses, so tools can read them. The code lives in rollup/ and web/, and each keeps its own lockfile.",
+  "license": "Apache-2.0",
+  "repository": "github:ayushsingh82/veilbooks-rail",
+  "scripts": {
+    "test": "npm --prefix rollup test",
+    "demo": "npm --prefix rollup run demo",
+    "judge": "npm --prefix rollup run judge",
+    "build:web": "npm --prefix web run build"
+  },
+  "dependencies": {
+    "@qorechain/qorex-types": "^0.1.0",
+    "@qorechain/rdk": "^0.9.0"
+  }
+}
